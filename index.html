@@ -3,77 +3,133 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080d12">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
 <title>ลงคะแนน Lab วิชา 1313309 IoT</title>
 <style>
   :root {
-    --bg: #f4f5f2; --card: #ffffff; --ink: #1c2420; --muted: #66706a; --line: #dfe3dd;
-    --accent: #0b6e5b; --accent-ink: #ffffff; --accent-soft: #e2f1ec;
-    --warn: #b3541e; --bad: #b3261e;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #131715; --card: #1c2220; --ink: #e9eeea; --muted: #9aa59f; --line: #2e3733;
-      --accent: #4fc3a7; --accent-ink: #06231c; --accent-soft: #1d3a33;
-      --warn: #f0a36b; --bad: #ff8a80;
-    }
+    --bg: #080d12; --panel: #0f1820; --panel2: #142029; --line: #1f303c; --ink: #e6f1f5; --muted: #8aa0ad;
+    --cy: #35e0d0; --cy-ink: #04201d; --cy-soft: rgba(53,224,208,.12); --glow: rgba(53,224,208,.45);
+    --ok: #6df08f; --warn: #ffc46b; --bad: #ff7b72;
+    --display: "Chakra Petch", "Sarabun", "Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif;
   }
   * { box-sizing: border-box; }
+  html { background: var(--bg); }
   body {
-    margin: 0; background: var(--bg); color: var(--ink);
+    margin: 0; min-height: 100vh; display: flow-root; color: var(--ink);
     font: 16px/1.5 "Sarabun", "Noto Sans Thai", "Leelawadee UI", Tahoma, system-ui, sans-serif;
+    background:
+      radial-gradient(900px 380px at 50% -120px, rgba(53,224,208,.13), transparent 70%),
+      radial-gradient(circle at 1px 1px, rgba(138,160,173,.13) 1px, transparent 1.6px) 0 0 / 26px 26px,
+      var(--bg);
+    background-attachment: fixed;
   }
   button, input { font: inherit; color: inherit; }
+  button { -webkit-tap-highlight-color: transparent; }
   .wrap { max-width: 720px; margin: 0 auto; padding: 0 16px 96px; }
 
-  header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
-  .top { max-width: 720px; margin: 0 auto; padding: 12px 16px 0; }
-  .title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-  h1 { font-size: 18px; margin: 0; font-weight: 700; }
-  .sub { color: var(--muted); font-size: 13px; }
-  .link { background: none; border: 0; padding: 4px 0; color: var(--accent); cursor: pointer; font-size: 14px; }
+  /* ไฟสถานะ */
+  .led { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+  .led.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); animation: pulse 2.4s ease-in-out infinite; }
+  .led.busy { background: var(--warn); box-shadow: 0 0 8px var(--warn); animation: pulse .7s ease-in-out infinite; }
+  .led.err { background: var(--bad); box-shadow: 0 0 8px var(--bad); }
+  @keyframes pulse { 50% { opacity: .35; } }
 
-  .weeks { display: flex; gap: 6px; margin-top: 10px; }
-  .weeks button {
-    flex: 1; padding: 8px 0; border: 1px solid var(--line); background: var(--card);
-    border-radius: 10px; cursor: pointer; font-weight: 600;
+  header {
+    position: sticky; top: 0; z-index: 5; border-bottom: 1px solid var(--line);
+    background: rgba(8,13,18,.86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   }
-  .weeks button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .top { max-width: 720px; margin: 0 auto; padding: 12px 16px 0; }
+  .title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .chip { width: 34px; height: 34px; flex: none; color: var(--cy); filter: drop-shadow(0 0 6px var(--glow)); }
+  h1 { font: 700 19px/1.2 var(--display); letter-spacing: .02em; margin: 0; }
+  .sub { color: var(--muted); font: 500 12px/1.3 var(--display); letter-spacing: .08em; display: flex; align-items: center; gap: 6px; }
+  .link { background: none; border: 0; padding: 6px 2px; color: var(--cy); cursor: pointer; font: 500 14px var(--display); }
 
-  .labs { display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px 12px; margin: 0 -16px; scrollbar-width: none; }
+  .weeks { display: flex; gap: 6px; margin-top: 12px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  .weeks button {
+    flex: 1; padding: 8px 0; border: 0; background: transparent; color: var(--muted);
+    border-radius: 9px; cursor: pointer; font: 600 15px var(--display); transition: background .2s, color .2s;
+  }
+  .weeks button[aria-pressed="true"] { background: var(--cy); color: var(--cy-ink); box-shadow: 0 0 16px var(--glow); }
+
+  .labs { display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px; margin: 0 -16px; scrollbar-width: none; }
   .labs::-webkit-scrollbar { display: none; }
   .labs button {
-    flex: none; min-width: 76px; padding: 6px 12px; border: 1px solid var(--line); background: var(--card);
-    border-radius: 999px; cursor: pointer; text-align: center; line-height: 1.25;
+    flex: none; min-width: 84px; padding: 7px 12px; border: 1px solid var(--line); background: var(--panel);
+    border-radius: 10px; cursor: pointer; text-align: left; line-height: 1.25; transition: border-color .2s, box-shadow .2s;
   }
-  .labs button b { display: block; font-size: 15px; }
-  .labs button span { font-size: 12px; color: var(--muted); }
-  .labs button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
-  .labs button[aria-pressed="true"] b { color: var(--accent); }
-  .labs button.done span { color: var(--accent); font-weight: 600; }
+  .labs button b { display: block; font: 600 15px var(--display); }
+  .labs button span { font: 500 12px var(--display); color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .labs button span::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #2c404e; }
+  .labs button.some span::before { background: var(--warn); }
+  .labs button.done span::before { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+  .labs button[aria-pressed="true"] { border-color: var(--cy); background: var(--cy-soft); box-shadow: 0 0 0 1px var(--cy), 0 0 14px rgba(53,224,208,.25); }
+  .labs button[aria-pressed="true"] b { color: var(--cy); }
 
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-top: 12px; }
-  .card h2 { font-size: 17px; margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .state { font-size: 13px; font-weight: 400; color: var(--muted); }
-  .state.saving { color: var(--warn); }
-  .state.saved { color: var(--accent); }
-  .state.fail { color: var(--bad); }
-  .members { margin: 4px 0 12px; padding: 0; list-style: none; color: var(--muted); font-size: 14px; }
+  /* แถบความคืบหน้าของ Lab ที่เลือก */
+  .meter { height: 3px; background: var(--line); overflow: hidden; }
+  .meter i {
+    display: block; height: 100%; width: 0; transition: width .4s ease;
+    background: linear-gradient(90deg, var(--cy), #b8fff6, var(--cy)); background-size: 200% 100%;
+    box-shadow: 0 0 10px var(--glow); animation: shimmer 2.8s linear infinite;
+  }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+
+  .card {
+    position: relative; background: linear-gradient(180deg, var(--panel2), var(--panel));
+    border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-top: 12px; overflow: hidden;
+  }
+  .card.has { border-color: #24424a; }
+  .card h2 { font: 700 18px/1.2 var(--display); margin: 0; display: flex; align-items: center; gap: 10px; }
+  .gno {
+    width: 38px; height: 38px; display: grid; place-items: center; flex: none; border-radius: 10px;
+    font: 700 19px var(--display); color: var(--cy); background: var(--cy-soft); border: 1px solid rgba(53,224,208,.35);
+  }
+  .state { margin-left: auto; font: 500 13px var(--display); color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .state.saving { color: var(--warn); } .state.saved { color: var(--ok); } .state.fail { color: var(--bad); }
+  .members { margin: 10px 0 12px; padding: 0; list-style: none; color: var(--muted); font-size: 14px; }
+  .members span { color: #5f7684; font-variant-numeric: tabular-nums; margin-right: 6px; }
   .scores { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
   .scores button {
-    height: 46px; border: 1px solid var(--line); background: var(--bg); border-radius: 10px;
-    cursor: pointer; font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums;
+    height: 48px; border: 1px solid var(--line); background: #0b1319; border-radius: 10px; cursor: pointer;
+    font: 700 18px var(--display); font-variant-numeric: tabular-nums; transition: transform .08s, border-color .15s;
   }
-  .scores button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-  .clear { margin-top: 8px; }
-  button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .scores button:active { transform: scale(.94); }
+  @media (hover: hover) { .scores button:hover { border-color: var(--cy); } }
+  .scores button[aria-pressed="true"] {
+    background: var(--cy); color: var(--cy-ink); border-color: var(--cy);
+    box-shadow: 0 0 18px var(--glow), inset 0 0 0 1px rgba(255,255,255,.35);
+  }
+  .clear { margin-top: 6px; color: var(--muted); font-size: 13px; }
 
-  .panel { max-width: 420px; margin: 64px auto 0; }
-  .panel label { display: block; font-weight: 600; margin: 14px 0 4px; }
-  .panel input { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
-  .primary { width: 100%; margin-top: 18px; padding: 12px; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font-weight: 700; cursor: pointer; }
-  .msg { margin-top: 12px; color: var(--bad); min-height: 1.5em; }
+  /* วิบวับตอนบันทึกสำเร็จ */
+  .card.flash::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+    background: linear-gradient(105deg, transparent 35%, rgba(184,255,246,.22) 50%, transparent 65%);
+    transform: translateX(-100%); animation: sweep .7s ease-out forwards;
+  }
+  @keyframes sweep { to { transform: translateX(100%); } }
+  .card.flash .scores button[aria-pressed="true"] { animation: pop .45s ease-out; }
+  @keyframes pop { 0% { transform: scale(.9); } 55% { transform: scale(1.1); box-shadow: 0 0 30px var(--cy); } 100% { transform: scale(1); } }
+
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--cy); outline-offset: 2px; }
+
+  .panel { max-width: 420px; margin: 56px auto 0; padding: 24px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 0 40px rgba(53,224,208,.08); }
+  .panel .chip { width: 44px; height: 44px; margin-bottom: 10px; }
+  .panel h1 { font-size: 24px; }
+  .panel label { display: block; font: 600 14px var(--display); margin: 16px 0 6px; color: var(--muted); letter-spacing: .04em; }
+  .panel input { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: #0b1319; }
+  .panel input:focus { border-color: var(--cy); outline: none; box-shadow: 0 0 0 3px var(--cy-soft); }
+  .primary { width: 100%; margin-top: 20px; padding: 12px; border: 0; border-radius: 10px; background: var(--cy); color: var(--cy-ink); font: 700 16px var(--display); cursor: pointer; box-shadow: 0 0 18px var(--glow); }
+  .msg { margin: 12px 0 0; color: var(--bad); min-height: 1.5em; }
   .note { color: var(--muted); font-size: 14px; }
+  .boot { text-align: center; margin-top: 30vh; font: 500 15px var(--display); color: var(--muted); letter-spacing: .08em; display: flex; justify-content: center; align-items: center; gap: 10px; }
   [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
@@ -81,8 +137,9 @@
 <!-- หน้าตั้งค่าและเข้าใช้ -->
 <main id="login" class="wrap" hidden>
   <div class="panel">
+    <svg class="chip" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="9" width="18" height="18" rx="3"/><rect x="14.5" y="14.5" width="7" height="7" rx="1" fill="currentColor" stroke="none"/><path d="M14 9V4M22 9V4M14 32v-5M22 32v-5M9 14H4M9 22H4M32 14h-5M32 22h-5"/></svg>
     <h1>ลงคะแนน Lab</h1>
-    <p class="sub">วิชา 1313309 Internet of Things</p>
+    <p class="sub">1313309 INTERNET OF THINGS</p>
     <form id="loginForm">
       <div id="apiField">
         <label for="api">ลิงก์ Apps Script</label>
@@ -102,7 +159,13 @@
   <header>
     <div class="top">
       <div class="title">
-        <h1>ลงคะแนน Lab <span class="sub">1313309 IoT</span></h1>
+        <div class="brand">
+          <svg class="chip" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="9" width="18" height="18" rx="3"/><rect x="14.5" y="14.5" width="7" height="7" rx="1" fill="currentColor" stroke="none"/><path d="M14 9V4M22 9V4M14 32v-5M22 32v-5M9 14H4M9 22H4M32 14h-5M32 22h-5"/></svg>
+          <div>
+            <h1>ลงคะแนน Lab</h1>
+            <div class="sub"><i class="led on" id="led"></i><span id="ledText">ONLINE</span><span>1313309 IoT</span></div>
+          </div>
+        </div>
         <span>
           <button class="link" id="reload" type="button">โหลดใหม่</button>
           &nbsp;
@@ -112,11 +175,12 @@
       <div class="weeks" id="weeks" role="group" aria-label="สัปดาห์"></div>
       <div class="labs" id="labs" role="group" aria-label="Lab"></div>
     </div>
+    <div class="meter" aria-hidden="true"><i id="meter"></i></div>
   </header>
   <main class="wrap" id="groups"></main>
 </div>
 
-<main id="loading" class="wrap"><p class="panel note">กำลังโหลด…</p></main>
+<main id="loading" class="wrap"><p class="boot"><i class="led busy"></i>กำลังเชื่อมต่อ…</p></main>
 
 <script>
 /* ใส่ลิงก์ Apps Script (ลงท้ายด้วย /exec) ตรงนี้ เพื่อให้ผู้ช่วยสอนไม่ต้องกรอกเอง
@@ -136,6 +200,7 @@ let data = null;            // { scores: [...], weeks: [...] }
 let week = store.get('lab.week') || '';
 let lab = store.get('lab.lab') || '';
 const status = {};          // "week|group|lab" -> saving | saved | fail
+let flashId = '';           // การ์ดที่เพิ่งบันทึกสำเร็จ ให้วิบวับหนึ่งครั้ง
 
 function show(id) {
   ['login', 'app', 'loading'].forEach((x) => { $(x).hidden = x !== id; });
@@ -202,7 +267,7 @@ function render() {
     const done = w.groups.filter((g) => g.scores[l] !== null).length;
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = done === w.groups.length ? 'done' : '';
+    b.className = done === w.groups.length ? 'done' : done ? 'some' : '';
     b.setAttribute('aria-pressed', l === lab);
     b.innerHTML = '<b></b><span></span>';
     b.firstChild.textContent = l;
@@ -213,28 +278,51 @@ function render() {
   const active = $('labs').querySelector('[aria-pressed="true"]');
   if (active) active.scrollIntoView({ block: 'nearest', inline: 'center' });
 
+  const scored = w.groups.filter((g) => g.scores[lab] !== null).length;
+  $('meter').style.width = (w.groups.length ? 100 * scored / w.groups.length : 0) + '%';
+  const here = w.name + '|';
+  const vals = Object.keys(status).filter((k) => k.startsWith(here) && k.endsWith('|' + lab)).map((k) => status[k]);
+  const mode = vals.includes('saving') ? 'busy' : vals.includes('fail') ? 'err' : 'on';
+  $('led').className = 'led ' + mode;
+  $('ledText').textContent = mode === 'busy' ? 'SAVING' : mode === 'err' ? 'ERROR' : 'ONLINE';
+
   $('groups').replaceChildren(...w.groups.map((g) => card(w, g)));
+  flashId = '';
 }
 
 function card(w, g) {
   const id = [w.name, g.group, lab].join('|');
   const el = document.createElement('section');
-  el.className = 'card';
+  el.className = 'card' + (g.scores[lab] !== null ? ' has' : '') + (id === flashId ? ' flash' : '');
 
   const h = document.createElement('h2');
-  h.textContent = 'กลุ่ม ' + g.group;
+  const no = document.createElement('span');
+  no.className = 'gno'; no.textContent = g.group; no.setAttribute('aria-hidden', 'true');
+  const name = document.createElement('span');
+  name.textContent = 'กลุ่ม ' + g.group;
   const st = document.createElement('span');
   const s = status[id];
   st.className = 'state ' + (s || '');
   st.setAttribute('role', 'status');
-  st.textContent = s === 'saving' ? 'กำลังบันทึก…' : s === 'saved' ? 'บันทึกแล้ว'
-    : s === 'fail' ? 'บันทึกไม่สำเร็จ กดคะแนนอีกครั้ง' : (g.scores[lab] === null ? 'ยังไม่มีคะแนน' : '');
-  h.appendChild(st);
+  const led = document.createElement('i');
+  led.className = 'led ' + (s === 'saving' ? 'busy' : s === 'fail' ? 'err' : g.scores[lab] !== null ? 'on' : '');
+  const txt = document.createElement('span');
+  txt.textContent = s === 'saving' ? 'กำลังบันทึก…' : s === 'saved' ? 'บันทึกแล้ว'
+    : s === 'fail' ? 'ไม่สำเร็จ กดอีกครั้ง' : (g.scores[lab] === null ? 'รอคะแนน' : 'มีคะแนนแล้ว');
+  st.append(led, txt);
+  h.append(no, name, st);
   el.appendChild(h);
 
   const ul = document.createElement('ul');
   ul.className = 'members';
-  g.members.forEach((m) => { const li = document.createElement('li'); li.textContent = m; ul.appendChild(li); });
+  g.members.forEach((m) => {
+    const li = document.createElement('li');
+    const sp = m.indexOf(' ');
+    const code = document.createElement('span');
+    code.textContent = sp > 0 ? m.slice(0, sp) : '';
+    li.append(code, sp > 0 ? m.slice(sp + 1) : m);
+    ul.appendChild(li);
+  });
   el.appendChild(ul);
 
   const row = document.createElement('div');
@@ -282,6 +370,7 @@ async function save(w, g, labName, score) {
     const body = await res.json();
     if (!body.ok) throw new Error(body.error || 'error');
     status[id] = 'saved';
+    flashId = id;
   } catch (err) {
     g.scores[labName] = before;
     status[id] = 'fail';
