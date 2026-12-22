@@ -107,7 +107,7 @@
   .members .led { animation: none; box-shadow: none; width: 7px; height: 7px; }
   .add { background: none; border: 1px dashed #2c4654; color: var(--cy); border-radius: 9px; padding: 6px 12px; cursor: pointer; font: 600 13px var(--display); }
   .cardfoot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 8px; }
-  .cardfoot .clear { margin: 0; }
+  .cardfoot .clear { margin: 0 0 0 auto; }
   .newgroup { width: 100%; margin-top: 16px; padding: 14px; font-size: 15px; border-radius: 14px; }
 
   dialog { width: min(92vw, 440px); max-height: 86vh; padding: 0; border: 1px solid #24424a; border-radius: 18px; background: var(--panel); color: var(--ink); box-shadow: 0 0 50px rgba(53,224,208,.16); }
@@ -262,6 +262,7 @@ let key = store.get('lab.key') || '';
 let data = null;            // { scores: [...], weeks: [...] }
 let week = store.get('lab.week') || '';
 let lab = store.get('lab.lab') || '';
+const MAX_MEMBERS = 3;       // สมาชิกสูงสุดต่อกลุ่ม
 const status = {};          // "week|group|lab" -> saving | saved | fail
 let flashId = '';           // การ์ดที่เพิ่งบันทึกสำเร็จ ให้วิบวับหนึ่งครั้ง
 
@@ -422,17 +423,19 @@ function card(w, g) {
 
   const foot = document.createElement('div');
   foot.className = 'cardfoot';
-  const add = document.createElement('button');
-  add.type = 'button'; add.className = 'add'; add.textContent = '+ เพิ่มสมาชิก';
-  add.onclick = () => openDialog(g.group);
-  foot.appendChild(add);
+  if (g.members.length < MAX_MEMBERS) {   // กลุ่มที่ครบแล้วไม่มีปุ่มเพิ่มสมาชิก
+    const add = document.createElement('button');
+    add.type = 'button'; add.className = 'add'; add.textContent = '+ เพิ่มสมาชิก';
+    add.onclick = () => openDialog(g.group);
+    foot.appendChild(add);
+  }
   if (g.scores[lab] !== null) {
     const c = document.createElement('button');
     c.type = 'button'; c.className = 'link clear'; c.textContent = 'ล้างคะแนน';
     c.onclick = () => save(w, g, lab, null);
     foot.appendChild(c);
   }
-  el.appendChild(foot);
+  if (foot.children.length) el.appendChild(foot);
   return el;
 }
 
@@ -476,7 +479,10 @@ function openDialog(group) {
   dlgGroup = group;
   const weekText = w.name.replace('Week', 'สัปดาห์');
   $('dlgTitle').textContent = group === null ? 'สร้างกลุ่มใหม่' : 'เพิ่มสมาชิกกลุ่ม ' + group;
-  $('dlgSub').textContent = 'มีผลตั้งแต่ ' + weekText + ' เป็นต้นไป คะแนนสัปดาห์ก่อนหน้าไม่เปลี่ยน';
+  const g0 = group === null ? null : w.groups.find((g) => g.group === group);
+  const room = MAX_MEMBERS - (g0 ? g0.members.length : 0);
+  $('dlg').dataset.room = room;
+  $('dlgSub').textContent = 'เพิ่มได้อีก ' + room + ' คน มีผลตั้งแต่ ' + weekText + ' เป็นต้นไป';
   const taken = new Set();
   w.groups.forEach((g) => g.members.forEach((m) => taken.add(m.split(' ')[0])));
   const free = (data.students || []).filter((st) => !taken.has(st.id));
@@ -508,6 +514,8 @@ $('dlgForm').addEventListener('submit', async (e) => {
     members.push({ id: nid, name: nname });
   }
   if (!members.length) { $('dlgMsg').textContent = 'เลือกหรือกรอกสมาชิกอย่างน้อย 1 คน'; return; }
+  const room = Number($('dlg').dataset.room);
+  if (members.length > room) { $('dlgMsg').textContent = 'เพิ่มได้อีกไม่เกิน ' + room + ' คน (กลุ่มละไม่เกิน ' + MAX_MEMBERS + ' คน)'; return; }
   $('dlgOk').disabled = true; $('dlgMsg').textContent = '';
   try {
     const res = await fetch(api, {
@@ -521,6 +529,7 @@ $('dlgForm').addEventListener('submit', async (e) => {
         ? 'รหัส ' + body.id + ' อยู่กลุ่ม ' + body.group + ' ใน' + String(body.week).replace('Week', 'สัปดาห์') + ' แล้ว'
         : body.error === 'auth' ? 'รหัสผ่านไม่ถูกต้อง'
         : body.error === 'bad_member' ? 'รหัสหรือชื่อไม่ถูกต้อง หรือซ้ำกัน'
+        : body.error === 'full' ? 'กลุ่มนี้จะเกิน ' + MAX_MEMBERS + ' คน' + (body.week ? 'ใน' + String(body.week).replace('Week', 'สัปดาห์') : '')
         : 'บันทึกไม่สำเร็จ (' + body.error + ') ตรวจว่า Apps Script เป็นเวอร์ชันล่าสุด';
       $('dlgOk').disabled = false;
       return;
