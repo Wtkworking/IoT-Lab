@@ -105,6 +105,30 @@
   .members button[aria-pressed="true"] .tag { color: var(--bad); }
   .members button.wait { opacity: .6; }
   .members .led { animation: none; box-shadow: none; width: 7px; height: 7px; }
+  .add { background: none; border: 1px dashed #2c4654; color: var(--cy); border-radius: 9px; padding: 6px 12px; cursor: pointer; font: 600 13px var(--display); }
+  .cardfoot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 8px; }
+  .cardfoot .clear { margin: 0; }
+  .newgroup { width: 100%; margin-top: 16px; padding: 14px; font-size: 15px; border-radius: 14px; }
+
+  dialog { width: min(92vw, 440px); max-height: 86vh; padding: 0; border: 1px solid #24424a; border-radius: 18px; background: var(--panel); color: var(--ink); box-shadow: 0 0 50px rgba(53,224,208,.16); }
+  dialog::backdrop { background: rgba(3,6,9,.72); backdrop-filter: blur(3px); }
+  dialog form { padding: 20px; display: grid; gap: 12px; }
+  dialog h2 { margin: 0; font: 700 19px var(--display); }
+  dialog .sub { letter-spacing: .02em; font-size: 13px; }
+  .pick { display: grid; gap: 4px; max-height: 38vh; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+  .pick label { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 9px; background: rgba(255,255,255,.03); cursor: pointer; font-size: 14px; }
+  .pick input { width: 18px; height: 18px; accent-color: var(--cy); flex: none; }
+  .pick .code { color: #6f8795; font-variant-numeric: tabular-nums; }
+  .manual { display: grid; grid-template-columns: 9.5em 1fr; gap: 8px; }
+  dialog input[type=text] { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #0b1319; }
+  dialog input[type=text]:focus { border-color: var(--cy); outline: none; box-shadow: 0 0 0 3px var(--cy-soft); }
+  dialog .lab { font: 600 13px var(--display); color: var(--muted); letter-spacing: .04em; }
+  .actions { display: flex; gap: 8px; margin-top: 4px; }
+  .actions button { flex: 1; padding: 11px; border-radius: 10px; cursor: pointer; font: 700 15px var(--display); }
+  .actions .ghost { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+  .actions .go { border: 0; background: var(--cy); color: var(--cy-ink); box-shadow: 0 0 16px var(--glow); }
+  .actions .go:disabled { opacity: .5; box-shadow: none; }
+  dialog .msg { margin: 0; min-height: 0; }
   .hint { margin: 0 0 10px; font-size: 12px; color: #6f8795; }
   .scores { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
   .scores button {
@@ -192,6 +216,32 @@
   </header>
   <main class="wrap" id="groups"></main>
 </div>
+
+<!-- หน้าต่างเพิ่มสมาชิกและสร้างกลุ่มใหม่ -->
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <form id="dlgForm" method="dialog">
+    <div>
+      <h2 id="dlgTitle"></h2>
+      <p class="sub" id="dlgSub"></p>
+    </div>
+    <div id="pickWrap">
+      <div class="lab">เลือกจากรายชื่อที่ยังไม่มีกลุ่ม</div>
+      <ul class="pick" id="pick"></ul>
+    </div>
+    <div>
+      <div class="lab">หรือกรอกเอง (คนที่ไม่อยู่ในรายชื่อ)</div>
+      <div class="manual">
+        <input type="text" id="newId" inputmode="numeric" placeholder="รหัสนักศึกษา" aria-label="รหัสนักศึกษา" autocomplete="off">
+        <input type="text" id="newName" placeholder="ชื่อ-นามสกุล" aria-label="ชื่อ-นามสกุล" autocomplete="off">
+      </div>
+    </div>
+    <p class="msg" id="dlgMsg" role="alert"></p>
+    <div class="actions">
+      <button type="button" class="ghost" id="dlgCancel">ยกเลิก</button>
+      <button type="submit" class="go" id="dlgOk">บันทึก</button>
+    </div>
+  </form>
+</dialog>
 
 <main id="loading" class="wrap"><p class="boot"><i class="led busy"></i>กำลังเชื่อมต่อ…</p></main>
 
@@ -299,7 +349,10 @@ function render() {
   $('led').className = 'led ' + mode;
   $('ledText').textContent = mode === 'busy' ? 'SAVING' : mode === 'err' ? 'ERROR' : 'ONLINE';
 
-  $('groups').replaceChildren(...w.groups.map((g) => card(w, g)));
+  const ng = document.createElement('button');
+  ng.type = 'button'; ng.className = 'add newgroup'; ng.textContent = '+ สร้างกลุ่มใหม่';
+  ng.onclick = () => openDialog(null);
+  $('groups').replaceChildren(...w.groups.map((g) => card(w, g)), ng);
   flashId = '';
 }
 
@@ -367,12 +420,19 @@ function card(w, g) {
   });
   el.appendChild(row);
 
+  const foot = document.createElement('div');
+  foot.className = 'cardfoot';
+  const add = document.createElement('button');
+  add.type = 'button'; add.className = 'add'; add.textContent = '+ เพิ่มสมาชิก';
+  add.onclick = () => openDialog(g.group);
+  foot.appendChild(add);
   if (g.scores[lab] !== null) {
     const c = document.createElement('button');
     c.type = 'button'; c.className = 'link clear'; c.textContent = 'ล้างคะแนน';
     c.onclick = () => save(w, g, lab, null);
-    el.appendChild(c);
+    foot.appendChild(c);
   }
+  el.appendChild(foot);
   return el;
 }
 
@@ -407,6 +467,75 @@ async function save(w, g, labName, score) {
   }
   render();
 }
+
+/* ---------- เพิ่มสมาชิก และสร้างกลุ่มใหม่ ---------- */
+let dlgGroup = null;   // เลขกลุ่มที่จะเพิ่มสมาชิก หรือ null เมื่อสร้างกลุ่มใหม่
+
+function openDialog(group) {
+  const w = currentWeek();
+  dlgGroup = group;
+  const weekText = w.name.replace('Week', 'สัปดาห์');
+  $('dlgTitle').textContent = group === null ? 'สร้างกลุ่มใหม่' : 'เพิ่มสมาชิกกลุ่ม ' + group;
+  $('dlgSub').textContent = 'มีผลตั้งแต่ ' + weekText + ' เป็นต้นไป คะแนนสัปดาห์ก่อนหน้าไม่เปลี่ยน';
+  const taken = new Set();
+  w.groups.forEach((g) => g.members.forEach((m) => taken.add(m.split(' ')[0])));
+  const free = (data.students || []).filter((st) => !taken.has(st.id));
+  $('pickWrap').hidden = !free.length;
+  $('pick').replaceChildren(...free.map((st) => {
+    const li = document.createElement('li');
+    const label = document.createElement('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox'; box.value = st.id; box.dataset.name = st.name;
+    const code = document.createElement('span'); code.className = 'code'; code.textContent = st.id;
+    label.append(box, code, st.name);
+    li.appendChild(label);
+    return li;
+  }));
+  $('newId').value = ''; $('newName').value = ''; $('dlgMsg').textContent = '';
+  $('dlgOk').disabled = false;
+  $('dlg').showModal();
+}
+
+$('dlgCancel').onclick = () => $('dlg').close();
+
+$('dlgForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const w = currentWeek();
+  const members = [...$('pick').querySelectorAll('input:checked')].map((b) => ({ id: b.value, name: b.dataset.name }));
+  const nid = $('newId').value.trim(), nname = $('newName').value.trim();
+  if (nid || nname) {
+    if (!/^\d{6,12}$/.test(nid) || !nname) { $('dlgMsg').textContent = 'กรอกรหัสนักศึกษาเป็นตัวเลข และชื่อ-นามสกุลให้ครบ'; return; }
+    members.push({ id: nid, name: nname });
+  }
+  if (!members.length) { $('dlgMsg').textContent = 'เลือกหรือกรอกสมาชิกอย่างน้อย 1 คน'; return; }
+  $('dlgOk').disabled = true; $('dlgMsg').textContent = '';
+  try {
+    const res = await fetch(api, {
+      method: 'POST',
+      body: JSON.stringify(Object.assign({ action: 'members', key, week: w.name, members },
+        dlgGroup === null ? { newGroup: true } : { group: dlgGroup }))
+    });
+    const body = await res.json();
+    if (!body.ok) {
+      $('dlgMsg').textContent = body.error === 'in_group'
+        ? 'รหัส ' + body.id + ' อยู่กลุ่ม ' + body.group + ' ใน' + String(body.week).replace('Week', 'สัปดาห์') + ' แล้ว'
+        : body.error === 'auth' ? 'รหัสผ่านไม่ถูกต้อง'
+        : body.error === 'bad_member' ? 'รหัสหรือชื่อไม่ถูกต้อง หรือซ้ำกัน'
+        : 'บันทึกไม่สำเร็จ (' + body.error + ') ตรวจว่า Apps Script เป็นเวอร์ชันล่าสุด';
+      $('dlgOk').disabled = false;
+      return;
+    }
+    data.weeks = body.weeks; data.students = body.students;
+    $('dlg').close();
+    render();
+    const cards = $('groups').querySelectorAll('.card');
+    const i = currentWeek().groups.findIndex((g) => g.group === String(body.group));
+    if (cards[i]) { cards[i].classList.add('flash'); cards[i].scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  } catch (err) {
+    $('dlgMsg').textContent = 'เชื่อมต่อไม่ได้ ลองอีกครั้ง';
+    $('dlgOk').disabled = false;
+  }
+});
 
 async function toggleAbsent(w, g, labName, sid, absent) {
   const id = [w.name, g.group, labName].join('|');
