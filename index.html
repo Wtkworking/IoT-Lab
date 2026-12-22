@@ -91,8 +91,21 @@
   }
   .state { margin-left: auto; font: 500 13px var(--display); color: var(--muted); display: flex; align-items: center; gap: 6px; }
   .state.saving { color: var(--warn); } .state.saved { color: var(--ok); } .state.fail { color: var(--bad); }
-  .members { margin: 10px 0 12px; padding: 0; list-style: none; color: var(--muted); font-size: 14px; }
-  .members span { color: #5f7684; font-variant-numeric: tabular-nums; margin-right: 6px; }
+  .members { margin: 10px 0 4px; padding: 0; list-style: none; display: grid; gap: 4px; }
+  .members button {
+    width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; cursor: pointer;
+    padding: 7px 10px; border: 1px solid transparent; border-radius: 9px; background: rgba(255,255,255,.03);
+    color: var(--ink); font-size: 14px; transition: background .15s, border-color .15s;
+  }
+  .members .code { color: #6f8795; font-variant-numeric: tabular-nums; flex: none; }
+  .members .name { flex: 1; min-width: 0; }
+  .members .tag { flex: none; font: 600 12px var(--display); color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .members button[aria-pressed="true"] { background: rgba(255,123,114,.10); border-color: rgba(255,123,114,.45); }
+  .members button[aria-pressed="true"] .name { color: var(--muted); text-decoration: line-through; }
+  .members button[aria-pressed="true"] .tag { color: var(--bad); }
+  .members button.wait { opacity: .6; }
+  .members .led { animation: none; box-shadow: none; width: 7px; height: 7px; }
+  .hint { margin: 0 0 10px; font-size: 12px; color: #6f8795; }
   .scores { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
   .scores button {
     height: 48px; border: 1px solid var(--line); background: #0b1319; border-radius: 10px; cursor: pointer;
@@ -281,7 +294,7 @@ function render() {
   const scored = w.groups.filter((g) => g.scores[lab] !== null).length;
   $('meter').style.width = (w.groups.length ? 100 * scored / w.groups.length : 0) + '%';
   const here = w.name + '|';
-  const vals = Object.keys(status).filter((k) => k.startsWith(here) && k.endsWith('|' + lab)).map((k) => status[k]);
+  const vals = Object.keys(status).filter((k) => k.startsWith(here) && k.split('|')[2] === lab).map((k) => status[k]);
   const mode = vals.includes('saving') ? 'busy' : vals.includes('fail') ? 'err' : 'on';
   $('led').className = 'led ' + mode;
   $('ledText').textContent = mode === 'busy' ? 'SAVING' : mode === 'err' ? 'ERROR' : 'ONLINE';
@@ -308,22 +321,38 @@ function card(w, g) {
   led.className = 'led ' + (s === 'saving' ? 'busy' : s === 'fail' ? 'err' : g.scores[lab] !== null ? 'on' : '');
   const txt = document.createElement('span');
   txt.textContent = s === 'saving' ? 'กำลังบันทึก…' : s === 'saved' ? 'บันทึกแล้ว'
-    : s === 'fail' ? 'ไม่สำเร็จ กดอีกครั้ง' : (g.scores[lab] === null ? 'รอคะแนน' : 'มีคะแนนแล้ว');
+    : s === 'fail' ? 'ไม่สำเร็จ ลองอีกครั้ง' : (g.scores[lab] === null ? 'รอคะแนน' : 'มีคะแนนแล้ว');
   st.append(led, txt);
   h.append(no, name, st);
   el.appendChild(h);
 
   const ul = document.createElement('ul');
   ul.className = 'members';
+  const gone = (g.absent && g.absent[lab]) || [];
   g.members.forEach((m) => {
-    const li = document.createElement('li');
     const sp = m.indexOf(' ');
-    const code = document.createElement('span');
-    code.textContent = sp > 0 ? m.slice(0, sp) : '';
-    li.append(code, sp > 0 ? m.slice(sp + 1) : m);
+    const sid = sp > 0 ? m.slice(0, sp) : m;
+    const isOut = gone.includes(sid);
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-pressed', isOut);
+    if (status[id + '|' + sid] === 'saving') b.className = 'wait';
+    const code = document.createElement('span'); code.className = 'code'; code.textContent = sp > 0 ? sid : '';
+    const name = document.createElement('span'); name.className = 'name'; name.textContent = sp > 0 ? m.slice(sp + 1) : m;
+    const tag = document.createElement('span'); tag.className = 'tag';
+    const dot = document.createElement('i'); dot.className = 'led ' + (isOut ? 'err' : 'on');
+    tag.append(dot, isOut ? 'ไม่มา' : 'มา');
+    b.append(code, name, tag);
+    b.onclick = () => toggleAbsent(w, g, lab, sid, !isOut);
+    li.appendChild(b);
     ul.appendChild(li);
   });
   el.appendChild(ul);
+  const hint = document.createElement('p');
+  hint.className = 'hint';
+  hint.textContent = gone.length ? 'คนที่ไม่มาจะไม่ได้คะแนน ' + lab + ' แตะชื่ออีกครั้งเพื่อยกเลิก' : 'แตะชื่อคนที่ไม่มา คนนั้นจะไม่ได้คะแนน ' + lab;
+  el.appendChild(hint);
 
   const row = document.createElement('div');
   row.className = 'scores';
@@ -376,6 +405,32 @@ async function save(w, g, labName, score) {
     status[id] = 'fail';
     if (err.message === 'auth') { askLogin('รหัสผ่านไม่ถูกต้อง'); return; }
   }
+  render();
+}
+
+async function toggleAbsent(w, g, labName, sid, absent) {
+  const id = [w.name, g.group, labName].join('|');
+  const sk = id + '|' + sid;
+  if (status[sk] === 'saving') return;
+  g.absent = g.absent || {};
+  const before = (g.absent[labName] || []).slice();
+  g.absent[labName] = absent ? before.concat(sid) : before.filter((x) => x !== sid);
+  status[sk] = 'saving'; status[id] = 'saving';
+  render();
+  try {
+    const res = await fetch(api, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'absent', key, week: w.name, group: g.group, lab: labName, id: sid, absent })
+    });
+    const body = await res.json();
+    if (!body.ok) throw new Error(body.error || 'error');
+    status[id] = 'saved';
+  } catch (err) {
+    g.absent[labName] = before;
+    status[id] = 'fail';
+    if (err.message === 'auth') { delete status[sk]; askLogin('รหัสผ่านไม่ถูกต้อง'); return; }
+  }
+  delete status[sk];
   render();
 }
 
