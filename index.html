@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ลงคะแนน Lab วิชา 1313309 IoT</title>
+<style>
+  :root {
+    --bg: #f4f5f2; --card: #ffffff; --ink: #1c2420; --muted: #66706a; --line: #dfe3dd;
+    --accent: #0b6e5b; --accent-ink: #ffffff; --accent-soft: #e2f1ec;
+    --warn: #b3541e; --bad: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #131715; --card: #1c2220; --ink: #e9eeea; --muted: #9aa59f; --line: #2e3733;
+      --accent: #4fc3a7; --accent-ink: #06231c; --accent-soft: #1d3a33;
+      --warn: #f0a36b; --bad: #ff8a80;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 "Sarabun", "Noto Sans Thai", "Leelawadee UI", Tahoma, system-ui, sans-serif;
+  }
+  button, input { font: inherit; color: inherit; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 0 16px 96px; }
+
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .top { max-width: 720px; margin: 0 auto; padding: 12px 16px 0; }
+  .title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  h1 { font-size: 18px; margin: 0; font-weight: 700; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .link { background: none; border: 0; padding: 4px 0; color: var(--accent); cursor: pointer; font-size: 14px; }
+
+  .weeks { display: flex; gap: 6px; margin-top: 10px; }
+  .weeks button {
+    flex: 1; padding: 8px 0; border: 1px solid var(--line); background: var(--card);
+    border-radius: 10px; cursor: pointer; font-weight: 600;
+  }
+  .weeks button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+  .labs { display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px 12px; margin: 0 -16px; scrollbar-width: none; }
+  .labs::-webkit-scrollbar { display: none; }
+  .labs button {
+    flex: none; min-width: 76px; padding: 6px 12px; border: 1px solid var(--line); background: var(--card);
+    border-radius: 999px; cursor: pointer; text-align: center; line-height: 1.25;
+  }
+  .labs button b { display: block; font-size: 15px; }
+  .labs button span { font-size: 12px; color: var(--muted); }
+  .labs button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+  .labs button[aria-pressed="true"] b { color: var(--accent); }
+  .labs button.done span { color: var(--accent); font-weight: 600; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-top: 12px; }
+  .card h2 { font-size: 17px; margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .state { font-size: 13px; font-weight: 400; color: var(--muted); }
+  .state.saving { color: var(--warn); }
+  .state.saved { color: var(--accent); }
+  .state.fail { color: var(--bad); }
+  .members { margin: 4px 0 12px; padding: 0; list-style: none; color: var(--muted); font-size: 14px; }
+  .scores { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .scores button {
+    height: 46px; border: 1px solid var(--line); background: var(--bg); border-radius: 10px;
+    cursor: pointer; font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums;
+  }
+  .scores button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .clear { margin-top: 8px; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .panel { max-width: 420px; margin: 64px auto 0; }
+  .panel label { display: block; font-weight: 600; margin: 14px 0 4px; }
+  .panel input { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+  .primary { width: 100%; margin-top: 18px; padding: 12px; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font-weight: 700; cursor: pointer; }
+  .msg { margin-top: 12px; color: var(--bad); min-height: 1.5em; }
+  .note { color: var(--muted); font-size: 14px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- หน้าตั้งค่าและเข้าใช้ -->
+<main id="login" class="wrap" hidden>
+  <div class="panel">
+    <h1>ลงคะแนน Lab</h1>
+    <p class="sub">วิชา 1313309 Internet of Things</p>
+    <form id="loginForm">
+      <div id="apiField">
+        <label for="api">ลิงก์ Apps Script</label>
+        <input id="api" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+        <p class="note">ลิงก์เว็บแอปที่ลงท้ายด้วย /exec ใส่ครั้งเดียว เครื่องนี้จะจำไว้</p>
+      </div>
+      <label for="key">รหัสผ่าน</label>
+      <input id="key" type="password" autocomplete="current-password" required>
+      <button class="primary" type="submit">เข้าใช้</button>
+      <p class="msg" id="loginMsg" role="alert"></p>
+    </form>
+  </div>
+</main>
+
+<!-- หน้าลงคะแนน -->
+<div id="app" hidden>
+  <header>
+    <div class="top">
+      <div class="title">
+        <h1>ลงคะแนน Lab <span class="sub">1313309 IoT</span></h1>
+        <span>
+          <button class="link" id="reload" type="button">โหลดใหม่</button>
+          &nbsp;
+          <button class="link" id="logout" type="button">ออก</button>
+        </span>
+      </div>
+      <div class="weeks" id="weeks" role="group" aria-label="สัปดาห์"></div>
+      <div class="labs" id="labs" role="group" aria-label="Lab"></div>
+    </div>
+  </header>
+  <main class="wrap" id="groups"></main>
+</div>
+
+<main id="loading" class="wrap"><p class="panel note">กำลังโหลด…</p></main>
+
+<script>
+/* ใส่ลิงก์ Apps Script (ลงท้ายด้วย /exec) ตรงนี้ เพื่อให้ผู้ช่วยสอนไม่ต้องกรอกเอง
+   ถ้าเว้นว่าง หน้าเว็บจะถามลิงก์ตอนเข้าใช้ครั้งแรก */
+const API_URL = 'https://script.google.com/macros/s/AKfycbxARW2eIHKBRiEPRdJX3FquOMzagOm05HWZse81CkCxAFrKxTg-CniDWrab1yj9dnTEHw/exec';
+
+const $ = (id) => document.getElementById(id);
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+  del: (k) => { try { localStorage.removeItem(k); } catch (e) {} }
+};
+
+let api = API_URL || store.get('lab.api') || '';
+let key = store.get('lab.key') || '';
+let data = null;            // { scores: [...], weeks: [...] }
+let week = store.get('lab.week') || '';
+let lab = store.get('lab.lab') || '';
+const status = {};          // "week|group|lab" -> saving | saved | fail
+
+function show(id) {
+  ['login', 'app', 'loading'].forEach((x) => { $(x).hidden = x !== id; });
+}
+
+function fmt(n) { return String(n); }
+
+async function load() {
+  show('loading');
+  try {
+    const res = await fetch(api + '?key=' + encodeURIComponent(key) + '&t=' + Date.now());
+    const body = await res.json();
+    if (!body.ok) throw new Error(body.error || 'error');
+    data = body;
+    if (!data.weeks.length) throw new Error('empty');
+    if (!data.weeks.some((w) => w.name === week)) week = pickWeek();
+    show('app');
+    render();
+  } catch (err) {
+    askLogin(err.message === 'auth' ? 'รหัสผ่านไม่ถูกต้อง'
+      : err.message === 'empty' ? 'ยังไม่พบแท็บ Week ใน Google Sheets ให้เรียก setup ก่อน'
+      : 'เชื่อมต่อไม่ได้ ตรวจลิงก์ Apps Script และอินเทอร์เน็ต');
+  }
+}
+
+// เปิดมาที่สัปดาห์ล่าสุดที่มีคะแนนแล้ว ถ้ายังไม่มีเลยให้เริ่มสัปดาห์แรก
+function pickWeek() {
+  let pick = data.weeks[0].name;
+  data.weeks.forEach((w) => {
+    if (w.groups.some((g) => w.labs.some((l) => g.scores[l] !== null))) pick = w.name;
+  });
+  return pick;
+}
+
+function askLogin(message) {
+  $('apiField').hidden = !!API_URL;
+  $('api').value = api;
+  $('key').value = '';
+  $('loginMsg').textContent = message || '';
+  show('login');
+  (api ? $('key') : $('api')).focus();
+}
+
+function currentWeek() { return data.weeks.find((w) => w.name === week); }
+
+function render() {
+  const w = currentWeek();
+  if (!w.labs.includes(lab)) {
+    // เลือก Lab ถัดไปที่ยังไม่มีกลุ่มไหนได้คะแนน ถ้าไม่มีให้เลือก Lab แรกที่ยังลงไม่ครบ
+    lab = w.labs.find((l) => w.groups.every((g) => g.scores[l] === null))
+      || w.labs.find((l) => w.groups.some((g) => g.scores[l] === null)) || w.labs[0];
+  }
+  store.set('lab.week', week); store.set('lab.lab', lab);
+
+  $('weeks').replaceChildren(...data.weeks.map((x) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = x.name.replace('Week', 'สัปดาห์');
+    b.setAttribute('aria-pressed', x.name === week);
+    b.onclick = () => { week = x.name; lab = ''; render(); window.scrollTo(0, 0); };
+    return b;
+  }));
+
+  $('labs').replaceChildren(...w.labs.map((l) => {
+    const done = w.groups.filter((g) => g.scores[l] !== null).length;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = done === w.groups.length ? 'done' : '';
+    b.setAttribute('aria-pressed', l === lab);
+    b.innerHTML = '<b></b><span></span>';
+    b.firstChild.textContent = l;
+    b.lastChild.textContent = done + '/' + w.groups.length;
+    b.onclick = () => { lab = l; render(); window.scrollTo(0, 0); };
+    return b;
+  }));
+  const active = $('labs').querySelector('[aria-pressed="true"]');
+  if (active) active.scrollIntoView({ block: 'nearest', inline: 'center' });
+
+  $('groups').replaceChildren(...w.groups.map((g) => card(w, g)));
+}
+
+function card(w, g) {
+  const id = [w.name, g.group, lab].join('|');
+  const el = document.createElement('section');
+  el.className = 'card';
+
+  const h = document.createElement('h2');
+  h.textContent = 'กลุ่ม ' + g.group;
+  const st = document.createElement('span');
+  const s = status[id];
+  st.className = 'state ' + (s || '');
+  st.setAttribute('role', 'status');
+  st.textContent = s === 'saving' ? 'กำลังบันทึก…' : s === 'saved' ? 'บันทึกแล้ว'
+    : s === 'fail' ? 'บันทึกไม่สำเร็จ กดคะแนนอีกครั้ง' : (g.scores[lab] === null ? 'ยังไม่มีคะแนน' : '');
+  h.appendChild(st);
+  el.appendChild(h);
+
+  const ul = document.createElement('ul');
+  ul.className = 'members';
+  g.members.forEach((m) => { const li = document.createElement('li'); li.textContent = m; ul.appendChild(li); });
+  el.appendChild(ul);
+
+  const row = document.createElement('div');
+  row.className = 'scores';
+  row.setAttribute('role', 'group');
+  row.setAttribute('aria-label', 'คะแนน ' + lab + ' กลุ่ม ' + g.group);
+  data.scores.forEach((n) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = fmt(n);
+    b.setAttribute('aria-pressed', g.scores[lab] === n);
+    b.onclick = () => save(w, g, lab, n);
+    row.appendChild(b);
+  });
+  el.appendChild(row);
+
+  if (g.scores[lab] !== null) {
+    const c = document.createElement('button');
+    c.type = 'button'; c.className = 'link clear'; c.textContent = 'ล้างคะแนน';
+    c.onclick = () => save(w, g, lab, null);
+    el.appendChild(c);
+  }
+  return el;
+}
+
+async function save(w, g, labName, score) {
+  const id = [w.name, g.group, labName].join('|');
+  const before = g.scores[labName];
+  if (before === score && status[id] !== 'fail') return;
+  // กันมือลั่น: ถามก่อนเปลี่ยนหรือล้างคะแนนที่บันทึกไว้แล้ว
+  if (before !== null && before !== score) {
+    const text = score === null
+      ? 'ล้างคะแนน ' + labName + ' ของกลุ่ม ' + g.group + ' (เดิม ' + fmt(before) + ') ใช่ไหม'
+      : 'เปลี่ยนคะแนน ' + labName + ' ของกลุ่ม ' + g.group + ' จาก ' + fmt(before) + ' เป็น ' + fmt(score) + ' ใช่ไหม';
+    if (!window.confirm(text)) return;
+  }
+  g.scores[labName] = score;
+  status[id] = 'saving';
+  render();
+  try {
+    // ไม่ตั้ง Content-Type เพื่อให้เป็นคำขอแบบง่าย ซึ่ง Apps Script รับจากเว็บอื่นได้
+    const res = await fetch(api, {
+      method: 'POST',
+      body: JSON.stringify({ key, week: w.name, group: g.group, lab: labName, score })
+    });
+    const body = await res.json();
+    if (!body.ok) throw new Error(body.error || 'error');
+    status[id] = 'saved';
+  } catch (err) {
+    g.scores[labName] = before;
+    status[id] = 'fail';
+    if (err.message === 'auth') { askLogin('รหัสผ่านไม่ถูกต้อง'); return; }
+  }
+  render();
+}
+
+$('loginForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!API_URL) {
+    api = $('api').value.trim();
+    if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(api)) {
+      $('loginMsg').textContent = 'ลิงก์ต้องขึ้นต้นด้วย https://script.google.com/ และลงท้ายด้วย /exec';
+      return;
+    }
+    store.set('lab.api', api);
+  }
+  key = $('key').value;
+  store.set('lab.key', key);
+  load();
+});
+$('reload').onclick = load;
+$('logout').onclick = () => { key = ''; store.del('lab.key'); askLogin(''); };
+
+if (api && key) load(); else askLogin('');
+</script>
+</body>
+</html>
